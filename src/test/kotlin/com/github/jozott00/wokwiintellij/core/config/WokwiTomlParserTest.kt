@@ -16,6 +16,7 @@ class WokwiTomlParserTest {
                 elf = "build/firmware.elf"
                 firmware = "build/firmware.bin"
                 gdbServerPort = 3333
+                rfc2217ServerPort = 4000
                 unexpected = "ignored"
                 """.trimIndent()
             )
@@ -25,6 +26,7 @@ class WokwiTomlParserTest {
         assertEquals("build/firmware.elf", result.config.wokwi.elf)
         assertEquals("build/firmware.bin", result.config.wokwi.firmware)
         assertEquals(3333, result.config.wokwi.gdbServerPort)
+        assertEquals(4000, result.config.wokwi.rfc2217ServerPort)
     }
 
     @Test

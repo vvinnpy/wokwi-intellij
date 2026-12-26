@@ -19,6 +19,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import java.util.Base64
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Owns one Wokwi simulator protocol session.
@@ -57,6 +58,7 @@ class WokwiSession(
     private var debuggerReady = false
     private var simulationStatus: String? = null
     private val resources = Channel<InboundMessage.LoadResource>(Channel.UNLIMITED)
+    private val uartDataSinks = CopyOnWriteArrayList<(ByteArray) -> Unit>()
 
     init {
         transport.subscribe(this)
@@ -90,6 +92,15 @@ class WokwiSession(
         }
     }
 
+    /** Registers an additional raw UART output consumer (used by the local TCP serial bridge). */
+    fun addUartDataSink(sink: (ByteArray) -> Unit) {
+        uartDataSinks.addIfAbsent(sink)
+    }
+
+    fun removeUartDataSink(sink: (ByteArray) -> Unit) {
+        uartDataSinks.remove(sink)
+    }
+
     /** Sends input only to an initialized running or paused simulation. */
     fun sendUartData(bytes: ByteArray): Boolean = synchronized(stateLock) {
         val initialized = simulationStatus == InboundMessage.Command.SIM_RUN || simulationStatus == InboundMessage.Command.SIM_PAUSE
@@ -112,6 +123,7 @@ class WokwiSession(
         }
         sessionJob.cancel()
         resources.close()
+        uartDataSinks.clear()
         transport.removeSubscriber(this)
         listener.onTerminated()
     }
@@ -163,6 +175,9 @@ class WokwiSession(
                 val bytes = message.toByteArray()
                 if (bytes.isNotEmpty()) {
                     listener.onUartData(bytes)
+                    for (sink in uartDataSinks) {
+                        runCatching { sink(bytes) }
+                    }
                 }
                 true
             }

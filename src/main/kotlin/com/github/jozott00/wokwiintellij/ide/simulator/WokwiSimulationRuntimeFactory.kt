@@ -14,6 +14,7 @@ import com.github.jozott00.wokwiintellij.services.UserNotifier
 import com.github.jozott00.wokwiintellij.ui.jcef.JcefWokwiView
 import com.github.jozott00.wokwiintellij.ui.jcef.WokwiHtmlPageFactory
 import com.intellij.openapi.application.EDT
+import com.intellij.openapi.diagnostic.logger
 import com.intellij.ui.jcef.JBCefApp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +49,10 @@ class WokwiSimulationRuntimeFactory(
     private val resourceLoader: ResourceLoader,
     private val userNotifier: UserNotifier = IntelliJUserNotifier,
 ) : SimulationRuntimeFactory {
+    private companion object {
+        private val LOG = logger<WokwiSimulationRuntimeFactory>()
+    }
+
     override suspend fun loadConfig(waitForDebugger: Boolean) = simulationConfigLoader.load(waitForDebugger)
 
     override suspend fun loadFirmware(config: SimulationConfig) =
@@ -73,17 +78,29 @@ class WokwiSimulationRuntimeFactory(
                     htmlOptions = WokwiHtmlPageFactory.Options(licenseUserId = config.licenseUserId)
                 )
                 try {
+                    val session = WokwiSession(
+                        coroutineScope = coroutineScope,
+                        transport = view.wokwiTransport,
+                        initialConfig = createStartConfig(config.simulationConfig, config.gdbServerPort),
+                        resourceLoader = resourceLoader,
+                        gdbServer = gdbServer,
+                        listener = listener,
+                    )
+                    // Fork patch: expose a local TCP serial port when wokwi.toml asks for one.
+                    val tcpSerialBridge = config.rfc2217ServerPort?.let { port ->
+                        runCatching { TcpSerialBridge(session, port) }.onFailure { error ->
+                            LOG.warn("Failed to open local serial port $port", error)
+                            userNotifier.error(
+                                "Failed to open local serial port",
+                                "Cannot listen on 127.0.0.1:$port for mpremote: ${error.message}",
+                            )
+                        }.getOrNull()
+                    }
                     WokwiSimulationRuntime(
                         view = view,
-                        session = WokwiSession(
-                            coroutineScope = coroutineScope,
-                            transport = view.wokwiTransport,
-                            initialConfig = createStartConfig(config.simulationConfig, config.gdbServerPort),
-                            resourceLoader = resourceLoader,
-                            gdbServer = gdbServer,
-                            listener = listener,
-                        ),
+                        session = session,
                         simulationConfig = config.simulationConfig,
+                        tcpSerialBridge = tcpSerialBridge,
                     ).also { created = it }
                 } catch (error: Throwable) {
                     view.disposeByDisposer()

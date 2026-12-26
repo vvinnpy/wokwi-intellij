@@ -32,6 +32,7 @@ import kotlinx.serialization.json.Json
 data class LoadedSimulationConfig(
     val simulationConfig: SimulationConfig,
     val gdbServerPort: Int?,
+    val rfc2217ServerPort: Int? = null,
     val licenseUserId: String? = null,
 )
 
@@ -82,6 +83,7 @@ class SimulationConfigLoader(val project: Project) {
                 customChips = customChips,
             ),
             gdbServerPort = config.gdbServerPort,
+            rfc2217ServerPort = config.rfc2217ServerPort,
             licenseUserId = licenseService.parseLicense(license)?.userId,
         )
     }

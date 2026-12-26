@@ -53,6 +53,7 @@ object WokwiConfigResolver {
                 elfPath = elfPath,
                 diagramPath = resolvedDiagramPath,
                 gdbServerPort = config.wokwi.gdbServerPort,
+                rfc2217ServerPort = config.wokwi.rfc2217ServerPort,
                 customChips = customChips,
             )
         )
@@ -69,6 +70,7 @@ data class WokwiResolvedConfig(
     val elfPath: Path,
     val diagramPath: Path,
     val gdbServerPort: Int?,
+    val rfc2217ServerPort: Int? = null,
     val customChips: List<WokwiResolvedCustomChip> = emptyList(),
 )
 

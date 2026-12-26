@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.12.1] - 2026-12-26
+
+### Added
+
+- Local TCP serial bridge (`[wokwi].rfc2217ServerPort` in `wokwi.toml`) for `mpremote` / `rfc2217://`, without patching `bridge.js`
+
 ## [0.12.0] - 2026-10-30
 
 ### Added

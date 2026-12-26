@@ -28,10 +28,12 @@ class WokwiSimulationRuntime(
     val view: JcefWokwiView,
     override val session: WokwiSession,
     override var simulationConfig: SimulationConfig,
+    private val tcpSerialBridge: TcpSerialBridge? = null,
 ) : SimulationRuntime {
     override val component: JComponent get() = view.component
 
     override fun dispose() {
+        tcpSerialBridge?.close()
         session.dispose()
         view.disposeByDisposer()
     }

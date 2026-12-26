@@ -20,6 +20,8 @@ data class WokwiTomlTable(
     val elf: String,
     val firmware: String,
     val gdbServerPort: Int? = null,
+    /** Optional local TCP serial port for mpremote; mirrors the VS Code Wokwi extension setting. */
+    val rfc2217ServerPort: Int? = null,
 )
 
 /**

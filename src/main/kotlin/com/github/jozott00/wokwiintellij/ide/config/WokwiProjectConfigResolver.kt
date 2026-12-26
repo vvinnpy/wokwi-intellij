@@ -39,6 +39,7 @@ data class ResolvedWokwiProjectConfig(
     val firmwarePath: Path,
     val diagramPath: Path,
     val gdbServerPort: Int?,
+    val rfc2217ServerPort: Int? = null,
     val customChips: List<WokwiResolvedCustomChip> = emptyList(),
 )
 
@@ -128,6 +129,7 @@ class WokwiProjectConfigResolver(
                 firmwarePath = result.config.firmwarePath,
                 diagramPath = result.config.diagramPath,
                 gdbServerPort = result.config.gdbServerPort,
+                rfc2217ServerPort = result.config.rfc2217ServerPort,
                 customChips = result.config.customChips,
             )
 
