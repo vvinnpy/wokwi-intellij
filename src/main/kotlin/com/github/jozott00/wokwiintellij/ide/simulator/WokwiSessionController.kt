@@ -183,6 +183,12 @@ class WokwiSessionController internal constructor(
      */
     fun stopSimulationInPlace(): Boolean = withActiveSession { it.stop() }
 
+    /** Opens the embedded visual diagram editor (requires Hobby+ / Pro license). */
+    fun openDiagramEditor(): Boolean = withActiveSession { it.openDiagramEditor() }
+
+    /** Requests a VCD dump of the current simulation without stopping it. */
+    fun exportVcd(): Boolean = withActiveSession { it.requestVcd() }
+
     private inline fun withActiveSession(action: (WokwiSession) -> Boolean): Boolean = synchronized(stateLock) {
         usableSimulation()?.runtime?.session?.let(action) ?: false
     }

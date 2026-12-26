@@ -4,7 +4,9 @@ import com.github.jozott00.wokwiintellij.WokwiConstants
 import com.github.jozott00.wokwiintellij.core.config.WokwiConfigResolveError
 import com.github.jozott00.wokwiintellij.core.config.WokwiConfigResolveResult
 import com.github.jozott00.wokwiintellij.core.config.WokwiConfigResolver
+import com.github.jozott00.wokwiintellij.core.config.WokwiResolvedBoard
 import com.github.jozott00.wokwiintellij.core.config.WokwiResolvedCustomChip
+import com.github.jozott00.wokwiintellij.core.config.WokwiResolvedSdCard
 import com.github.jozott00.wokwiintellij.core.config.WokwiTomlConfig
 import com.github.jozott00.wokwiintellij.core.config.WokwiTomlParseResult
 import com.github.jozott00.wokwiintellij.core.config.WokwiTomlParser
@@ -42,6 +44,10 @@ data class ResolvedWokwiProjectConfig(
     val rfc2217ServerPort: Int? = null,
     val customChips: List<WokwiResolvedCustomChip> = emptyList(),
     val vcdFile: String? = null,
+    val boards: List<WokwiResolvedBoard> = emptyList(),
+    val sdCards: List<WokwiResolvedSdCard> = emptyList(),
+    val netGateway: String? = null,
+    val netForwards: List<Pair<String, String>> = emptyList(),
 )
 
 /**
@@ -133,6 +139,10 @@ class WokwiProjectConfigResolver(
                 rfc2217ServerPort = result.config.rfc2217ServerPort,
                 customChips = result.config.customChips,
                 vcdFile = result.config.vcdFile,
+                boards = result.config.effectiveBoards,
+                sdCards = result.config.sdCards,
+                netGateway = result.config.netGateway,
+                netForwards = result.config.netForwards,
             )
 
             is WokwiConfigResolveResult.Failure -> {
@@ -157,6 +167,8 @@ class WokwiProjectConfigResolver(
             WokwiConfigResolveError.InvalidDiagramPath -> "Invalid diagram path."
             WokwiConfigResolveError.InvalidCustomChipBinaryPath -> "Invalid custom chip WASM path."
             WokwiConfigResolveError.InvalidCustomChipJsonPath -> "Invalid custom chip JSON path."
+            WokwiConfigResolveError.InvalidMcuConfig -> "Invalid [[mcu]] configuration: board fields must be inside [[mcu]] entries, and each entry needs part and firmware."
+            WokwiConfigResolveError.InvalidSdCardConfig -> "Invalid [[sdcard]] configuration: set either 'folder' or 'image', and use a size such as '8M'."
         }
 
     @Suppress("SameParameterValue")

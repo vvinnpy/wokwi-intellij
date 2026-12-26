@@ -38,7 +38,7 @@ class ProtocolCodecTest {
         assertEquals("bin", payload["firmwareFormat"]?.jsonPrimitive?.contentOrNull)
         assertTrue(payload["firmwareB64"]!!.jsonPrimitive.boolean)
         assertTrue(payload["pause"]!!.jsonPrimitive.boolean)
-        assertFalse(payload["useGateway"]!!.jsonPrimitive.boolean)
+        assertTrue(payload["useGateway"]!!.jsonPrimitive.boolean)
         assertTrue(payload["disableSerialMonitor"]!!.jsonPrimitive.boolean)
         assertEquals(3333, payload["gdbPort"]!!.jsonPrimitive.int)
         assertTrue(payload["hidePersonalInfo"]!!.jsonPrimitive.boolean)

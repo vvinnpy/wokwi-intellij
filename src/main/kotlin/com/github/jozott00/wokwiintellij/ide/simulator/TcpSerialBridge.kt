@@ -20,7 +20,11 @@ import java.util.concurrent.atomic.AtomicReference
  * This is a self-contained fork patch: deleting this file and reverting the `rfc2217ServerPort` plumbing restores
  * the upstream plugin once upstream implements serial port forwarding natively.
  */
-class TcpSerialBridge(private val session: WokwiSession, port: Int) : AutoCloseable {
+class TcpSerialBridge(
+    private val session: WokwiSession,
+    port: Int,
+    private val part: String? = null,
+) : AutoCloseable {
 
     private val serverSocket = ServerSocket(port, 1, InetAddress.getLoopbackAddress())
     private val currentClient = AtomicReference<Socket?>(null)
@@ -31,9 +35,9 @@ class TcpSerialBridge(private val session: WokwiSession, port: Int) : AutoClosea
     private val acceptThread = Thread({ acceptLoop() }, "wokwi-serial-accept").apply { isDaemon = true }
 
     init {
-        session.addUartDataSink(uartSink)
+        if (part != null) session.addUartDataSink(part, uartSink) else session.addUartDataSink(uartSink)
         acceptThread.start()
-        LOG.info("Wokwi local serial bridge listening on 127.0.0.1:$port")
+        LOG.info("Wokwi local serial bridge listening on 127.0.0.1:$port${part?.let { " (part=$it)" } ?: ""}")
     }
 
     /** Forwards UART bytes from the simulator to the currently connected TCP client. */
@@ -157,7 +161,7 @@ class TcpSerialBridge(private val session: WokwiSession, port: Int) : AutoClosea
                 if (pending.isNotEmpty()) {
                     val payload = pending.toByteArray()
                     pending.clear()
-                    session.sendUartData(payload)
+                    session.sendUartData(payload, part)
                 }
             }
         } catch (_: Exception) {

@@ -561,7 +561,7 @@ class WokwiSessionControllerTest {
 
     private class RecordingHandler : WokwiProcessHandler() {
         val output = mutableListOf<ByteArray>()
-        override fun onUartData(bytes: ByteArray) { output.add(bytes) }
+        override fun onUartData(bytes: ByteArray, part: String?) { output.add(bytes) }
         init { startNotify() }
         override fun destroyProcessImpl() { notifyProcessTerminated(0) }
         override fun detachProcessImpl() { notifyProcessDetached() }

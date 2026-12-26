@@ -42,7 +42,54 @@ interface OutboundMessage {
 
         /** Asks Wokwi to produce a VCD dump; answered with `vcd:ready` or `vcd:error`. */
         const val VCD_REQUEST = "vcd:request"
+
+        /** Opens the embedded visual diagram editor (requires Hobby+ / Pro license). */
+        const val EDITOR = "editor"
+
+        /** Persists diagram edits made in the embedded editor. */
+        const val DIAGRAM_SAVE = "diagramSave"
+
+        /** Raw Ethernet/WiFi frame sent from the IDE-hosted gateway to the simulator. */
+        const val WIFI_FRAME = "wifiFrame"
+
+        /** Reports a gateway error to the simulator. */
+        const val WIFI_ERROR = "wifiError"
     }
+
+    @Serializable
+    data class FlashSection(
+        val offset: Int,
+        /** Base64-encoded section bytes. */
+        val data: String,
+    )
+
+    @Serializable
+    data class McuPayload(
+        val part: String,
+        /** Base64-encoded firmware or flash sections. */
+        val firmware: String = "",
+        val flashSize: String? = null,
+        val flashSections: List<FlashSection>? = null,
+    )
+
+    @Serializable
+    data class SdCardFilePayload(
+        val name: String,
+        /** Base64-encoded file bytes. */
+        val content: String,
+    )
+
+    @Serializable
+    data class SdCardPayload(
+        val part: String? = null,
+        val sizeBytes: Long? = null,
+        /** Base64-encoded disk image, used for `image` mounts. */
+        val image: String? = null,
+        /** Files to populate a `folder` mount. */
+        val files: List<SdCardFilePayload>? = null,
+        /** Requested writeback format: `image` or `files`. */
+        val export: String? = null,
+    )
 
     /**
      * Starts or restarts Wokwi in simulator mode.
@@ -73,8 +120,8 @@ interface OutboundMessage {
         /** Starts the simulator paused so a debugger can attach before execution continues. */
         val pause: Boolean = false,
 
-        /** Enables IDE-mediated WiFi gateway support. Disabled until the IntelliJ gateway bridge exists. */
-        val useGateway: Boolean = false,
+        /** Enables IDE-mediated WiFi gateway support. */
+        val useGateway: Boolean = true,
 
         /** Hides Wokwi's built-in serial monitor because the IDE provides its own console/terminal. */
         val disableSerialMonitor: Boolean = true,
@@ -87,52 +134,53 @@ interface OutboundMessage {
 
         /** Requests that Wokwi hide personal information in the simulator UI. */
         val hidePersonalInfo: Boolean? = null,
+
+        /** ESP-IDF flash sections; when present, [ProtocolCodec] emits `firmware` as an array of `{offset,data}`. */
+        val flashSections: List<FlashSection>? = null,
+
+        /** Flash size from `flash_settings.flash_size`, e.g. `8MB`. */
+        val flashSize: String? = null,
+
+        /** Multi-board payloads from `[[mcu]]`; when present, [firmware] is ignored by Wokwi. */
+        val mcus: List<McuPayload>? = null,
+
+        /** SD card mounts from `[[sdcard]]`. */
+        val sdcards: List<SdCardPayload>? = null,
+
+        /** Board part IDs whose debuggers should wait before execution starts. */
+        val waitForDebuggers: List<String>? = null,
     ) : OutboundMessage
 
     /**
      * Response to Wokwi's `loadResource` request.
-     *
-     * Sent after Wokwi asks the IDE to load a simulator resource such as an ESP32 ROM file or a URL fallback. The
-     * current IntelliJ bridge sends the resource buffer as base64 text.
      */
     @Serializable
     data class ResourceData(
         override val command: String = Command.RESOURCE_DATA,
-
-        /** Requested resource bytes encoded for the active browser bridge. */
         val buffer: String,
     ) : OutboundMessage
 
-    /**
-     * Forwards one remote GDB protocol command from the IDE-hosted GDB server to Wokwi.
-     *
-     * Sent when a debugger connected to the local GDB server writes a validated packet. Wokwi replies with
-     * `gdbResponse`, which the session forwards back to the active debugger socket.
-     */
+    /** Forwards one remote GDB protocol command from the IDE-hosted GDB server to Wokwi. */
     @Serializable
     data class Gdb(
         override val command: String = Command.GDB_MESSAGE,
-
-        /** Remote GDB protocol packet body without the `$...#checksum` framing. */
         val message: String,
+        val part: String? = null,
     ) : OutboundMessage
 
-    /**
-     * Requests a debugger break/pause in Wokwi.
-     *
-     * Sent when a debugger connects to the local GDB server or sends an interrupt, so Wokwi stops execution and can
-     * answer subsequent GDB protocol commands.
-     */
+    /** Requests a debugger break/pause in Wokwi. */
     @Serializable
     data class GdbBreak(
         override val command: String = Command.GDB_BREAK,
+        val part: String? = null,
     ) : OutboundMessage
 
-    /** UART input as unsigned JSON byte values, matching Wokwi's base64-compatible serial protocol. */
+    /** UART input as unsigned JSON byte values. */
     @Serializable
     data class UartData(
         override val command: String = Command.UART_DATA,
         val bytes: List<Int>,
+        val part: String? = null,
     ) : OutboundMessage
 
     /** Resumes a simulation previously paused by [GdbBreak]. */
@@ -151,5 +199,37 @@ interface OutboundMessage {
     @Serializable
     data class VcdRequest(
         override val command: String = Command.VCD_REQUEST,
+    ) : OutboundMessage
+
+    /** Opens Wokwi's embedded visual diagram editor. */
+    @Serializable
+    data class Editor(
+        override val command: String = Command.EDITOR,
+        val diagram: String,
+        val license: String,
+        val chips: List<CustomChip>? = null,
+        val readonly: Boolean = false,
+        val hasTextEditor: Boolean = true,
+        val hidePersonalInfo: Boolean = false,
+    ) : OutboundMessage
+
+    /** Saves changes made in the embedded diagram editor. */
+    @Serializable
+    data class DiagramSave(
+        override val command: String = Command.DIAGRAM_SAVE,
+    ) : OutboundMessage
+
+    /** Sends a raw WiFi/Ethernet frame from the IDE gateway to the simulator. */
+    @Serializable
+    data class WifiFrame(
+        override val command: String = Command.WIFI_FRAME,
+        val frame: List<Int>,
+    ) : OutboundMessage
+
+    /** Reports a WiFi gateway error to the simulator. */
+    @Serializable
+    data class WifiError(
+        override val command: String = Command.WIFI_ERROR,
+        val error: String,
     ) : OutboundMessage
 }

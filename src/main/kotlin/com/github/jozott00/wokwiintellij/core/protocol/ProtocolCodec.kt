@@ -2,7 +2,9 @@ package com.github.jozott00.wokwiintellij.core.protocol
 
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.decodeFromJsonElement
 import kotlinx.serialization.json.jsonObject
@@ -25,13 +27,28 @@ object ProtocolCodec {
         explicitNulls = false
     }
 
-    /**
-     * Serializes a typed IDE-to-Wokwi message into the JSON payload expected by the browser bridge.
-     */
-    fun encode(message: OutboundMessage): String =
-        when (message) {
+    /** Serializes a typed IDE-to-Wokwi message into the JSON payload expected by the browser bridge. */
+    fun encode(message: OutboundMessage): String {
+        val encoded = when (message) {
             is OutboundMessage.SimulatorStart -> {
-                outboundJson.encodeToString(OutboundMessage.SimulatorStart.serializer(), message)
+                val payload = outboundJson.encodeToString(OutboundMessage.SimulatorStart.serializer(), message)
+                if (message.flashSections.isNullOrEmpty()) {
+                    payload
+                } else {
+                    // Wokwi 5.x accepts segmented ESP-IDF firmware as an array of {offset, data}.
+                    val obj = Json.parseToJsonElement(payload).jsonObject.toMutableMap()
+                    obj["firmware"] = JsonArray(
+                        message.flashSections.map { section ->
+                            JsonObject(
+                                mapOf(
+                                    "offset" to JsonPrimitive(section.offset),
+                                    "data" to JsonPrimitive(section.data),
+                                )
+                            )
+                        }
+                    )
+                    outboundJson.encodeToString(JsonObject(obj))
+                }
             }
             is OutboundMessage.ResourceData -> {
                 outboundJson.encodeToString(OutboundMessage.ResourceData.serializer(), message)
@@ -54,8 +71,22 @@ object ProtocolCodec {
             is OutboundMessage.VcdRequest -> {
                 outboundJson.encodeToString(OutboundMessage.VcdRequest.serializer(), message)
             }
+            is OutboundMessage.Editor -> {
+                outboundJson.encodeToString(OutboundMessage.Editor.serializer(), message)
+            }
+            is OutboundMessage.DiagramSave -> {
+                outboundJson.encodeToString(OutboundMessage.DiagramSave.serializer(), message)
+            }
+            is OutboundMessage.WifiFrame -> {
+                outboundJson.encodeToString(OutboundMessage.WifiFrame.serializer(), message)
+            }
+            is OutboundMessage.WifiError -> {
+                outboundJson.encodeToString(OutboundMessage.WifiError.serializer(), message)
+            }
             else -> error("Unsupported outbound message: ${message::class.qualifiedName}")
         }
+        return encoded
+    }
 
     /**
      * Decodes Wokwi-to-IDE JSON into typed inbound protocol models.
@@ -130,6 +161,7 @@ object ProtocolCodec {
                 inboundJson.decodeFromJsonElement<InboundMessage.WifiConnect>(payload)
             }
             InboundMessage.Command.WIFI_FRAME -> inboundJson.decodeFromJsonElement<InboundMessage.WifiFrame>(payload)
+            InboundMessage.Command.WIFI_ERROR -> inboundJson.decodeFromJsonElement<InboundMessage.WifiError>(payload)
             InboundMessage.Command.GDB_RESPONSE -> {
                 inboundJson.decodeFromJsonElement<InboundMessage.GdbResponse>(payload)
             }
@@ -141,6 +173,15 @@ object ProtocolCodec {
             }
             InboundMessage.Command.SDCARD_EXPORT -> {
                 inboundJson.decodeFromJsonElement<InboundMessage.SdCardExport>(payload)
+            }
+            InboundMessage.Command.DIAGRAM_CHANGE -> {
+                inboundJson.decodeFromJsonElement<InboundMessage.DiagramChange>(payload)
+            }
+            InboundMessage.Command.DIAGRAM_EDIT_AS_TEXT -> {
+                inboundJson.decodeFromJsonElement<InboundMessage.DiagramEditAsText>(payload)
+            }
+            InboundMessage.Command.OPEN_WOKWI_URL -> {
+                inboundJson.decodeFromJsonElement<InboundMessage.OpenWokwiUrl>(payload)
             }
             else -> InboundMessage.Unknown(command, payload)
         }

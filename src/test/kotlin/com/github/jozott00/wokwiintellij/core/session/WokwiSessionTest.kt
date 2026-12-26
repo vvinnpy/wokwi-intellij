@@ -436,6 +436,34 @@ class WokwiSessionTest {
         session.dispose()
     }
 
+    @Test
+    fun `forwards gateway sdcard and diagram editor events`() {
+        val transport = FakeTransport()
+        val listener = RecordingListener()
+        val session = createSession(transport, listener)
+
+        session.start()
+        transport.receive("""{"command":"start"}""")
+        transport.receive("""{"command":"sim:run"}""")
+
+        assertTrue(session.sendWifiFrame(byteArrayOf(1, 2, 0xFF.toByte())))
+        assertTrue(session.sendWifiError("gateway down"))
+        assertTrue(session.openDiagramEditor())
+
+        transport.receive("""{"command":"wifiConnect","params":"ws://localhost:9011"}""")
+        transport.receive("""{"command":"wifiFrame","frame":[10,20,30]}""")
+        transport.receive("""{"command":"sdcard:export","part":"esp","image":"AQID"}""")
+        transport.receive("""{"command":"diagramChange","diagram":"{\"version\":1}"}""")
+
+        assertEquals("ws://localhost:9011", listener.wifiConnects.single())
+        assertEquals("AQID", listener.sdCardExports.single().image)
+        assertEquals("""{"version":1}""", listener.diagramChanges.single())
+        assertEquals(listOf(10, 20, 30), listener.wifiFrames.single().toList().map { it.toInt() and 0xff })
+        assertTrue(transport.sentMessages.any { it.contains("\"wifiFrame\"") })
+        assertTrue(transport.sentMessages.any { it.contains("\"editor\"") })
+        session.dispose()
+    }
+
     private fun createSession(
         transport: FakeTransport,
         listener: RecordingListener = RecordingListener(),
@@ -488,7 +516,18 @@ class WokwiSessionTest {
         val unknownMessages = mutableListOf<InboundMessage.Unknown>()
         val vcdDumps = mutableListOf<Pair<String, Int>>()
         val vcdErrors = mutableListOf<String>()
+        val wifiConnects = mutableListOf<String?>()
+        val wifiFrames = mutableListOf<ByteArray>()
+        val wifiErrors = mutableListOf<String>()
+        val sdCardExports = mutableListOf<InboundMessage.SdCardExport>()
+        val diagramChanges = mutableListOf<String>()
         var switchToBase64Requests = 0
+
+        override fun onWifiConnect(params: String?) { wifiConnects.add(params) }
+        override fun onWifiFrame(bytes: ByteArray) { wifiFrames.add(bytes) }
+        override fun onWifiError(error: String) { wifiErrors.add(error) }
+        override fun onSdCardExport(message: InboundMessage.SdCardExport) { sdCardExports.add(message) }
+        override fun onDiagramChange(diagram: String) { diagramChanges.add(diagram) }
 
         override fun onStarted(config: WokwiSessionStartConfig) {
             startedConfigs.add(config)
@@ -498,7 +537,7 @@ class WokwiSessionTest {
             runningCount++
         }
 
-        override fun onUartData(bytes: ByteArray) {
+        override fun onUartData(bytes: ByteArray, part: String?) {
             uartBytes.add(bytes)
         }
 

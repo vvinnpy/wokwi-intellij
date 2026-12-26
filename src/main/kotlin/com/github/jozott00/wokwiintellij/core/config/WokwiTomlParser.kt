@@ -16,7 +16,11 @@ object WokwiTomlParser {
 
     fun parse(content: String): WokwiTomlParseResult {
         return try {
-            WokwiTomlParseResult.Success(toml.decodeFromString<WokwiTomlConfig>(content))
+            val config = toml.decodeFromString<WokwiTomlConfig>(content)
+            if (config.mcu.isEmpty() && config.wokwi.firmware == null) {
+                return WokwiTomlParseResult.Failure("Missing required 'firmware' in [wokwi] (or use [[mcu]] entries)")
+            }
+            WokwiTomlParseResult.Success(config)
         } catch (e: TomlDecodingException) {
             WokwiTomlParseResult.Failure(e.message ?: "Unable to decode wokwi.toml")
         } catch (e: SerializationException) {

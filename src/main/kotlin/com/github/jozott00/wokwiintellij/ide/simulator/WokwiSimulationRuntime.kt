@@ -19,21 +19,18 @@ interface SimulationRuntime : Disposable {
  *
  * The controller keeps a single instance while a simulator is running. Runtime disposal stops the core session and
  * releases the JCEF view through IntelliJ's disposer.
- *
- * @property view browser view hosting the Wokwi frontend.
- * @property session core simulator session connected to the browser transport.
- * @property simulationConfig latest simulation config used by this runtime, updated on firmware reloads.
  */
 class WokwiSimulationRuntime(
     val view: JcefWokwiView,
     override val session: WokwiSession,
     override var simulationConfig: SimulationConfig,
-    private val tcpSerialBridge: TcpSerialBridge? = null,
+    /** Gateway and per-board serial bridges owned by this runtime. */
+    private val extraCloseables: List<AutoCloseable> = emptyList(),
 ) : SimulationRuntime {
     override val component: JComponent get() = view.component
 
     override fun dispose() {
-        tcpSerialBridge?.close()
+        extraCloseables.forEach { runCatching { it.close() } }
         session.dispose()
         view.disposeByDisposer()
     }

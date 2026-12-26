@@ -13,123 +13,65 @@ import kotlinx.serialization.json.JsonObject
 sealed interface InboundMessage {
     val command: String
 
-    /**
-     * Wire-level command names sent by Wokwi's VS Code-compatible simulator endpoint.
-     */
+    /** Wire-level command names sent by Wokwi's VS Code-compatible simulator endpoint. */
     object Command {
-        /** Wokwi iframe readiness signal. The IDE should respond with a simulator start payload. */
         const val START = "start"
-
-        /** Requests a base64 resend after Wokwi could not use a binary firmware payload. */
         const val SWITCH_TO_BASE64 = "switchToBase64"
-
-        /** Request for the IDE to load a simulator resource and reply with `resourceData`. */
         const val LOAD_RESOURCE = "loadResource"
-
-        /** UART bytes emitted by the running simulation. */
         const val UART_DATA = "uartData"
-
-        /** Console output emitted by a custom chip. */
         const val CHIP_OUTPUT = "chipOutput"
-
-        /** Request to create or connect the IDE-mediated WiFi gateway. */
         const val WIFI_CONNECT = "wifiConnect"
-
-        /** WiFi frame emitted by Wokwi for the IDE-mediated gateway. */
         const val WIFI_FRAME = "wifiFrame"
-
-        /** Response packet from Wokwi for the active GDB connection. */
+        const val WIFI_ERROR = "wifiError"
         const val GDB_RESPONSE = "gdbResponse"
-
         const val SIM_RUN = "sim:run"
         const val SIM_PAUSE = "sim:pause"
         const val SIM_STOP = "sim:stop"
-
-        /** Logic-analyzer dump returned after the host sends `vcd:request`. */
         const val VCD_READY = "vcd:ready"
-
-        /** VCD export failed, usually because the diagram has no logic analyzer. */
         const val VCD_ERROR = "vcd:error"
-
-        /** SD card image offered for writeback when the simulation stops. */
         const val SDCARD_EXPORT = "sdcard:export"
+        const val DIAGRAM_CHANGE = "diagramChange"
+        const val DIAGRAM_EDIT_AS_TEXT = "diagramEditAsText"
+        const val OPEN_WOKWI_URL = "openWokwiUrl"
     }
 
-    /**
-     * Wokwi iframe readiness signal.
-     *
-     * Received after the wrapper page has connected to the embedded Wokwi iframe and forwarded Wokwi's initial
-     * `start` handshake message. The IDE responds by sending a simulator `start` command containing license, diagram,
-     * firmware, debugger, and runtime settings.
-     */
     @Serializable
     data class Ready(
         override val command: String = Command.START,
     ) : InboundMessage
 
-    /**
-     * Request to switch startup/resource payloads to base64.
-     *
-     * The IntelliJ JCEF bridge already sends firmware and resource bytes as base64, so this message is expected to be
-     * rare and does not require a state transition. The session still models it explicitly so it can be logged without
-     * being treated as an unknown command.
-     */
     @Serializable
     data class SwitchToBase64(
         override val command: String = Command.SWITCH_TO_BASE64,
     ) : InboundMessage
 
-    /** Wokwi has initialized the simulator and is executing firmware. */
     @Serializable
     data class SimulationRunning(override val command: String = Command.SIM_RUN) : InboundMessage
 
-    /** Wokwi has initialized the simulator and is paused, including wait-for-debugger startup. */
     @Serializable
     data class SimulationPaused(override val command: String = Command.SIM_PAUSE) : InboundMessage
 
     @Serializable
     data class SimulationStopped(override val command: String = Command.SIM_STOP) : InboundMessage
 
-    /**
-     * Request to load a simulator resource through the IDE.
-     *
-     * Received while Wokwi is starting or running and needs bytes that are not already available inside the iframe,
-     * such as an ESP32 ROM file or a URL fallback. The IDE must reply with a `resourceData` command containing the
-     * resource buffer encoded for the active bridge.
-     */
     @Serializable
     data class LoadResource(
         override val command: String = Command.LOAD_RESOURCE,
-
-        /** Resource namespace such as `esp32`; optional for compatibility with older/fallback messages. */
         val namespace: String? = null,
-
-        /** Resource name within the namespace; optional for URL-only fallbacks. */
         val name: String? = null,
-
-        /** URL Wokwi provided as a fallback when the IDE does not have a bundled resource. */
         val url: String,
     ) : InboundMessage
 
-    /**
-     * UART bytes emitted by the running simulation.
-     *
-     * Received whenever simulated firmware writes to its UART. The IDE forwards these bytes to its console/terminal
-     * and, once RFC2217 support is implemented, to connected serial clients.
-     */
     @Serializable
     data class UartData(
         override val command: String = Command.UART_DATA,
-
         /** UART bytes as JSON numbers. */
         val bytes: List<Int>,
+        val part: String? = null,
     ) : InboundMessage {
         fun toByteArray(): ByteArray = bytes.map { it.toByte() }.toByteArray()
     }
 
-    /**
-     * Console output emitted by a custom chip.
-     */
     @Serializable
     data class ChipOutput(
         override val command: String = Command.CHIP_OUTPUT,
@@ -137,95 +79,89 @@ sealed interface InboundMessage {
         val message: String,
     ) : InboundMessage
 
-    /**
-     * Request to initialize the IDE-mediated WiFi gateway.
-     *
-     * Received when simulated firmware enables WiFi and Wokwi expects the extension/plugin host to provide network
-     * gateway bridging. The current IntelliJ plugin does not implement this yet, so the simulator handler still marks
-     * it as unsupported.
-     */
+    /** Request to create or connect the IDE-mediated WiFi gateway. */
     @Serializable
     data class WifiConnect(
         override val command: String = Command.WIFI_CONNECT,
+        /** Gateway connection parameters provided by the wcode frontend. */
+        val params: String? = null,
     ) : InboundMessage
 
-    /**
-     * WiFi frame emitted by Wokwi for the IDE-mediated gateway.
-     *
-     * Received after WiFi gateway mode is active. The IDE should pass the frame into the configured gateway and later
-     * send gateway output back to Wokwi with an outbound `wifiFrame` command. Binary handling is intentionally still
-     * raw here until the WiFi gateway bridge is implemented.
-     */
+    /** WiFi frame emitted by Wokwi for the IDE-mediated gateway (JSON number array or base64 text). */
     @Serializable
     data class WifiFrame(
         override val command: String = Command.WIFI_FRAME,
-
-        /** Raw frame payload. Binary handling will be finalized when WiFi gateway support is implemented. */
         val frame: JsonElement? = null,
     ) : InboundMessage
 
-    /**
-     * Remote GDB protocol response generated by Wokwi.
-     *
-     * Received after the IDE forwards a debugger packet to Wokwi with `gdbMessage`. The IDE writes [response] back to
-     * the active local debugger socket.
-     */
+    /** Error reported by the simulator's WiFi gateway client. */
+    @Serializable
+    data class WifiError(
+        override val command: String = Command.WIFI_ERROR,
+        val error: String? = null,
+    ) : InboundMessage
+
     @Serializable
     data class GdbResponse(
         override val command: String = Command.GDB_RESPONSE,
-
-        /** Remote GDB protocol response packet to write to the active debugger socket. */
         val response: String,
+        val part: String? = null,
     ) : InboundMessage
 
-    /**
-     * Logic-analyzer VCD dump returned by Wokwi in response to an outbound `vcd:request`.
-     *
-     * `vcd` is VCD text, not binary, so it survives the JCEF bridge's JSON transport unchanged. The host is expected
-     * to write it to the configured `vcdFile` path when [sampleCount] is greater than zero.
-     */
     @Serializable
     data class VcdReady(
         override val command: String = Command.VCD_READY,
-
-        /** Value Change Dump text. */
         val vcd: String = "",
-
-        /** Number of recorded samples; zero means there is nothing worth exporting. */
         val sampleCount: Int = 0,
-
-        /** Number of logic-analyzer channels in the dump. */
         val channelCount: Int? = null,
     ) : InboundMessage
 
-    /** Reported when Wokwi could not generate a VCD dump. */
     @Serializable
     data class VcdError(
         override val command: String = Command.VCD_ERROR,
         val error: String = "",
     ) : InboundMessage
 
-    /**
-     * SD card image offered by Wokwi for writeback.
-     *
-     * Modeled so the command is not silently treated as unknown, but writeback is deliberately not implemented yet:
-     * unlike VCD text, the image is binary and does not survive the current JSON-based JCEF bridge.
-     */
+    @Serializable
+    data class SdCardExportedFile(
+        val name: String,
+        /** Base64-encoded file contents. */
+        val content: String,
+    )
+
+    /** SD card image or files offered by Wokwi for writeback (`base64` text). */
     @Serializable
     data class SdCardExport(
         override val command: String = Command.SDCARD_EXPORT,
         val part: String? = null,
-        val image: JsonElement? = null,
+        val image: String? = null,
+        val files: List<SdCardExportedFile>? = null,
         val error: String? = null,
     ) : InboundMessage
 
-    /**
-     * Fallback for Wokwi commands this plugin version does not model yet.
-     *
-     * Received whenever the iframe sends a command name unknown to [ProtocolCodec]. Keeping the raw payload lets the
-     * simulator log useful diagnostics and allows future session refactors to forward or handle new commands without
-     * changing the low-level decoder behavior.
-     */
+    /** Updated `diagram.json` content emitted by the embedded visual diagram editor. */
+    @Serializable
+    data class DiagramChange(
+        override val command: String = Command.DIAGRAM_CHANGE,
+        val diagram: String,
+    ) : InboundMessage
+
+    /** Request from the embedded editor to switch to text mode. */
+    @Serializable
+    data class DiagramEditAsText(
+        override val command: String = Command.DIAGRAM_EDIT_AS_TEXT,
+    ) : InboundMessage
+
+    /** Request to open a Wokwi web page in the IDE browser. */
+    @Serializable
+    data class OpenWokwiUrl(
+        override val command: String = Command.OPEN_WOKWI_URL,
+        val path: String? = null,
+        val subdomain: String? = null,
+        val telemetry: String? = null,
+    ) : InboundMessage
+
+    /** Fallback for Wokwi commands this plugin version does not model yet. */
     data class Unknown(
         override val command: String,
         val raw: JsonObject,

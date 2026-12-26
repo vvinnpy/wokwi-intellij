@@ -32,7 +32,7 @@ class WokwiRunProcessHandler(project: Project): WokwiProcessHandler(), WokwiSess
 
     private val utf8Decoder = Utf8StreamDecoder()
 
-    override fun onUartData(bytes: ByteArray) {
+    override fun onUartData(bytes: ByteArray, part: String?) {
         if (bytes.isEmpty()) return
         notifyConsoleText(utf8Decoder.decode(bytes))
     }

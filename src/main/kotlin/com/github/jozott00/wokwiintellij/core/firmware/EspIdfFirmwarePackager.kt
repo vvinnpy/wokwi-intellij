@@ -36,7 +36,7 @@ object EspIdfFirmwarePackager {
             }
 
             partPaths.add(partFile)
-            FirmwarePart(offset, projectFiles.readBytes(partFile))
+            FirmwareSection(offset, projectFiles.readBytes(partFile))
         }
 
         val firmwareSize = firmwareParts.maxOf { it.offset + it.data.size }
@@ -51,30 +51,52 @@ object EspIdfFirmwarePackager {
             part.data.copyInto(firmwareData, part.offset)
         }
 
-        return FirmwarePackResult.Success(firmwareData, partPaths)
+        return FirmwarePackResult.Success(
+            image = firmwareData,
+            watchPaths = partPaths,
+            sections = firmwareParts,
+            flashSize = flasherJson.flashSettings?.flashSize,
+        )
+    }
+}
+
+/** One ESP-IDF flash section written at an absolute offset in the flash chip. */
+data class FirmwareSection(
+    val offset: Int,
+    val data: ByteArray,
+) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is FirmwareSection) return false
+        return offset == other.offset && data.contentEquals(other.data)
     }
 
-    private class FirmwarePart(
-        val offset: Int,
-        val data: ByteArray,
-    )
+    override fun hashCode(): Int = 31 * offset + data.contentHashCode()
 }
 
 sealed interface FirmwarePackResult {
     data class Success(
         val image: ByteArray,
         val watchPaths: List<Path>,
+        /** Preserved flash sections for the 5.x segmented `firmware` array protocol. */
+        val sections: List<FirmwareSection> = emptyList(),
+        /** Flash size declared by `flash_settings.flash_size`, e.g. `8MB`. */
+        val flashSize: String? = null,
     ) : FirmwarePackResult {
         override fun equals(other: Any?): Boolean {
             if (this === other) return true
             if (other !is Success) return false
             return image.contentEquals(other.image)
                 && watchPaths == other.watchPaths
+                && sections == other.sections
+                && flashSize == other.flashSize
         }
 
         override fun hashCode(): Int {
             var result = image.contentHashCode()
             result = 31 * result + watchPaths.hashCode()
+            result = 31 * result + sections.hashCode()
+            result = 31 * result + flashSize.hashCode()
             return result
         }
     }
@@ -93,4 +115,12 @@ data class FirmwarePackError(
 private data class FlasherJson(
     @SerialName("flash_files")
     val flashFiles: Map<String, String> = emptyMap(),
+    @SerialName("flash_settings")
+    val flashSettings: FlashSettingsJson? = null,
+)
+
+@Serializable
+private data class FlashSettingsJson(
+    @SerialName("flash_size")
+    val flashSize: String? = null,
 )

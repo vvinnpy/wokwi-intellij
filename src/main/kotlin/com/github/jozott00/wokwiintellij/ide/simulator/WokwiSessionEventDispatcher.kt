@@ -36,8 +36,8 @@ class WokwiSessionEventDispatcher {
             notifySubscribers { it.onResourceError(message, error) }
         }
 
-        override fun onUartData(bytes: ByteArray) {
-            notifySubscribers { it.onUartData(bytes) }
+        override fun onUartData(bytes: ByteArray, part: String?) {
+            notifySubscribers { it.onUartData(bytes, part) }
         }
 
         override fun onChipOutput(chipName: String, message: String) {
@@ -70,6 +70,34 @@ class WokwiSessionEventDispatcher {
 
         override fun onUnsupportedMessage(message: InboundMessage) {
             notifySubscribers { it.onUnsupportedMessage(message) }
+        }
+
+        override fun onWifiConnect(params: String?) {
+            notifySubscribers { it.onWifiConnect(params) }
+        }
+
+        override fun onWifiFrame(bytes: ByteArray) {
+            notifySubscribers { it.onWifiFrame(bytes) }
+        }
+
+        override fun onWifiError(error: String) {
+            notifySubscribers { it.onWifiError(error) }
+        }
+
+        override fun onSdCardExport(message: InboundMessage.SdCardExport) {
+            notifySubscribers { it.onSdCardExport(message) }
+        }
+
+        override fun onDiagramChange(diagram: String) {
+            notifySubscribers { it.onDiagramChange(diagram) }
+        }
+
+        override fun onDiagramEditAsTextRequested() {
+            notifySubscribers { it.onDiagramEditAsTextRequested() }
+        }
+
+        override fun onOpenWokwiUrl(path: String?, subdomain: String?) {
+            notifySubscribers { it.onOpenWokwiUrl(path, subdomain) }
         }
     }
 

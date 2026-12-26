@@ -80,6 +80,49 @@
                     text="Watch Changes"
                     icon="AllIcons.Actions.BuildAutoReloadChanges"
             />
+            <separator/>
+            <action id="com.github.jozott00.wokwiintellij.actions.WokwiOpenDiagramEditorAction"
+                    class="com.github.jozott00.wokwiintellij.ide.actions.WokwiOpenDiagramEditorAction"
+                    description="Open the embedded visual diagram editor (Hobby+ / Pro license)"
+                    text="Open Diagram Editor"
+            />
+            <action id="com.github.jozott00.wokwiintellij.actions.WokwiRefreshAction"
+                    class="com.github.jozott00.wokwiintellij.ide.actions.WokwiRefreshAction"
+                    description="Reload configuration and firmware"
+                    text="Refresh Simulation"
+                    icon="AllIcons.Actions.Refresh"
+            />
+            <action id="com.github.jozott00.wokwiintellij.actions.WokwiNewLicenseAction"
+                    class="com.github.jozott00.wokwiintellij.ide.actions.WokwiNewLicenseAction"
+                    description="Request a new license on wokwi.com"
+                    text="Request a New License"
+            />
+            <action id="com.github.jozott00.wokwiintellij.actions.WokwiEnterLicenseAction"
+                    class="com.github.jozott00.wokwiintellij.ide.actions.WokwiEnterLicenseAction"
+                    description="Manually enter a Wokwi license key"
+                    text="Manually Enter License Key"
+            />
+            <action id="com.github.jozott00.wokwiintellij.actions.WokwiViewLicenseAction"
+                    class="com.github.jozott00.wokwiintellij.ide.actions.WokwiViewLicenseAction"
+                    description="Show the active license information"
+                    text="View License Information"
+            />
+            <action id="com.github.jozott00.wokwiintellij.actions.WokwiSelectConfigFileAction"
+                    class="com.github.jozott00.wokwiintellij.ide.actions.WokwiSelectConfigFileAction"
+                    description="Select the wokwi.toml config file for this project"
+                    text="Select Config File"
+            />
+            <action id="com.github.jozott00.wokwiintellij.actions.WokwiTogglePrivacyModeAction"
+                    class="com.github.jozott00.wokwiintellij.ide.actions.WokwiTogglePrivacyModeAction"
+                    description="Hide your name and email in the Wokwi UI"
+                    text="Toggle Privacy Mode"
+            />
+            <action id="com.github.jozott00.wokwiintellij.actions.WokwiOpenDocumentationAction"
+                    class="com.github.jozott00.wokwiintellij.ide.actions.WokwiOpenDocumentationAction"
+                    description="Open the Wokwi for VS Code documentation"
+                    text="Open Documentation"
+                    icon="AllIcons.General.ContextHelp"
+            />
             <add-to-group group-id="ToolsMenu" anchor="last"/>
         </group>
     </actions>
