@@ -14,6 +14,7 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.service
 import com.intellij.openapi.fileChooser.FileChooser
 import com.intellij.openapi.fileChooser.FileChooserDescriptor
+import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.ui.Messages
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -47,9 +48,9 @@ class WokwiViewLicenseAction : AnAction() {
             val date = SimpleDateFormat("yyyy-MM-dd HH:mm").format(Date(parsed.expiration.time))
             buildString {
                 appendLine("Plan: ${parsed.plan ?: "Community"}")
-                appendLine("User ID: ${parsed.userId ?: "n/a"}")
+                appendLine("User ID: ${parsed.userId}")
                 appendLine("Expires: $date")
-                parsed.email?.let { appendLine("Email: $it") }
+                appendLine("Email: ${parsed.email}")
             }
         }
         Messages.showInfoMessage(e.project, message, "Wokwi License Information")
@@ -64,7 +65,8 @@ class WokwiSelectConfigFileAction : AnAction() {
         val descriptor = FileChooserDescriptor(true, false, false, false, false, false)
             .withFileFilter { it.name == WokwiConstants.WOKWI_CONFIG_FILE }
             .withTitle("Select wokwi.toml")
-        val file = FileChooser.chooseFile(descriptor, project, project.baseDir) ?: return
+        val initialDir = project.basePath?.let { LocalFileSystem.getInstance().findFileByPath(it) }
+        val file = FileChooser.chooseFile(descriptor, project, initialDir) ?: return
         val relative = project.basePath?.let { base ->
             runCatching { java.nio.file.Path.of(base).relativize(java.nio.file.Path.of(file.path)).toString() }
                 .getOrNull()

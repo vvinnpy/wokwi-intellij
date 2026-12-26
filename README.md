@@ -59,6 +59,21 @@ Detailed information on using the plugin can be found in
 the [documentation](https://jozott00.github.io/wokwi-intellij/starter-topic.html).
 <!-- Plugin description end -->
 
+## Wimpy Fork (独立维护版)
+
+本仓库 `vvinnpy/wokwi-intellij` 是基于 JetBrains Marketplace 上 `Jozott00/wokwi-intellij` **v0.12.0** 的独立维护 fork，
+插件 ID 为 `com.github.vvinnpy.wokwiintellij`，可与市场原版共存。
+
+从自定义插件仓库在线安装（PyCharm / CLion 2026.2+）：
+
+1. `Settings → Plugins → ⚙ → Manage Plugin Repositories → +`
+2. 添加 `https://github.com/vvinnpy/wokwi-intellij/releases/latest/download/updatePlugins.xml`
+   （或 `https://raw.githubusercontent.com/vvinnpy/wokwi-intellij/main/updatePlugins.xml`）
+3. 搜索 **Wokwi Simulator (Wimpy Fork)** 并安装。
+
+发布自动化：推送形如 `v0.12.1-wimpy.1` 的正式 tag 时，GitHub Actions 自动构建、运行全部测试、
+生成 `updatePlugins.xml` 并创建 GitHub Release；不需要 JetBrains Marketplace 的发布令牌。
+
 ### Features
 
 - Run simulation in IDE window

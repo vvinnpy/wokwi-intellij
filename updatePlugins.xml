@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plugins>
+  <plugin id="com.github.vvinnpy.wokwiintellij"
+          url="https://github.com/vvinnpy/wokwi-intellij/releases/download/v0.12.1-wimpy.1/wokwi-intellij-0.12.1-wimpy.1.zip"
+          version="0.12.1-wimpy.1">
+    <idea-version since-build="262"/>
+    <name>Wokwi Simulator (Wimpy Fork)</name>
+    <vendor>vvinnpy</vendor>
+    <description>Independently maintained Wokwi simulator fork with built-in TCP serial bridge, VCD export and extended IDE features.</description>
+  </plugin>
+</plugins>

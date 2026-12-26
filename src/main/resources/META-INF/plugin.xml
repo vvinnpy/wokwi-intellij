@@ -1,8 +1,8 @@
 <!-- Plugin Configuration File. Read more: https://plugins.jetbrains.com/docs/intellij/plugin-configuration-file.html -->
 <idea-plugin>
-    <id>com.github.jozott00.wokwiintellij</id>
-    <name>Wokwi Simulator</name>
-    <vendor>jozott00</vendor>
+    <id>com.github.vvinnpy.wokwiintellij</id>
+    <name>Wokwi Simulator (Wimpy Fork)</name>
+    <vendor>vvinnpy</vendor>
 
     <depends>com.intellij.modules.platform</depends>
     <depends config-file="toml-only.xml">org.toml.lang</depends>
