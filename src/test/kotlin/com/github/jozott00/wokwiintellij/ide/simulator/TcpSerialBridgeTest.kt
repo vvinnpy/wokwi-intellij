@@ -7,6 +7,7 @@ import com.github.jozott00.wokwiintellij.core.session.WokwiSessionStartConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import java.io.InputStream
 import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
@@ -36,14 +37,7 @@ class TcpSerialBridgeTest {
 
                 val incoming = byteArrayOf('O'.code.toByte(), 'K'.code.toByte(), '\n'.code.toByte())
                 transport.receive("""{"command":"uartData","bytes":[${incoming.joinToString { (it.toInt() and 0xFF).toString() }}]}""")
-                val reply = ByteArray(incoming.size)
-                var read = 0
-                while (read < reply.size) {
-                    val n = client.getInputStream().read(reply, read, reply.size - read)
-                    assertTrue(n > 0)
-                    read += n
-                }
-                assertContentEquals(incoming, reply)
+                assertContentEquals(incoming, client.getInputStream().readExact(incoming.size))
             }
         } finally {
             bridge.close()
@@ -60,31 +54,88 @@ class TcpSerialBridgeTest {
         try {
             Socket("127.0.0.1", port).use { client ->
                 client.soTimeout = 2000
-                // IAC DO BINARY (0x00), IAC WILL COM_PORT_OPTION (0x30)
-                client.getOutputStream().write(byteArrayOf(0xFF.toByte(), 0xFD.toByte(), 0x00, 0xFF.toByte(), 0xFB.toByte(), 0x30))
+                // IAC DO BINARY (0x00), IAC WILL COM_PORT_OPTION (0x2C)
+                client.getOutputStream().write(byteArrayOf(0xFF.toByte(), 0xFD.toByte(), 0x00, 0xFF.toByte(), 0xFB.toByte(), 0x2C))
                 client.getOutputStream().flush()
-                val input = client.getInputStream()
-                val negotiation = ByteArray(6)
-                var read = 0
-                while (read < negotiation.size) {
-                    val n = input.read(negotiation, read, negotiation.size - read)
-                    assertTrue(n > 0)
-                    read += n
-                }
                 assertContentEquals(
-                    byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x00, 0xFF.toByte(), 0xFD.toByte(), 0x30),
-                    negotiation,
+                    byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x00, 0xFF.toByte(), 0xFD.toByte(), 0x2C),
+                    client.getInputStream().readExact(6),
                 )
 
                 transport.receive("""{"command":"uartData","bytes":[65,255,66]}""")
-                val escaped = ByteArray(4)
-                read = 0
-                while (read < escaped.size) {
-                    val n = input.read(escaped, read, escaped.size - read)
-                    assertTrue(n > 0)
-                    read += n
+                assertContentEquals(byteArrayOf(65, 0xFF.toByte(), 0xFF.toByte(), 66), client.getInputStream().readExact(4))
+            }
+        } finally {
+            bridge.close()
+            session.dispose()
+        }
+    }
+
+    @Test
+    fun `completes pyserial rfc2217 handshake and acknowledges port settings`() {
+        val port = freePort()
+        val transport = FakeTransport()
+        val session = createSession(transport)
+        val bridge = TcpSerialBridge(session, port)
+        try {
+            Socket("127.0.0.1", port).use { client ->
+                client.soTimeout = 2000
+                val out = client.getOutputStream()
+                val input = client.getInputStream()
+                val iac = 0xFF.toByte()
+
+                // Exact initial negotiation sent by pyserial's serial.rfc2217.Serial.open()
+                out.write(
+                    byteArrayOf(
+                        0xFF.toByte(), 0xFD.toByte(), 0x01, // DO ECHO
+                        0xFF.toByte(), 0xFB.toByte(), 0x03, // WILL SGA
+                        0xFF.toByte(), 0xFD.toByte(), 0x03, // DO SGA
+                        0xFF.toByte(), 0xFD.toByte(), 0x2C, // DO COM_PORT_OPTION
+                        0xFF.toByte(), 0xFB.toByte(), 0x2C, // WILL COM_PORT_OPTION
+                    ),
+                )
+                out.flush()
+                assertContentEquals(
+                    byteArrayOf(
+                        0xFF.toByte(), 0xFC.toByte(), 0x01, // WONT ECHO
+                        0xFF.toByte(), 0xFE.toByte(), 0x03, // DONT SGA
+                        0xFF.toByte(), 0xFC.toByte(), 0x03, // WONT SGA
+                        0xFF.toByte(), 0xFB.toByte(), 0x2C, // WILL COM_PORT_OPTION
+                        0xFF.toByte(), 0xFD.toByte(), 0x00, // DO BINARY (server initiates)
+                        0xFF.toByte(), 0xFB.toByte(), 0x00, // WILL BINARY (server initiates)
+                        0xFF.toByte(), 0xFD.toByte(), 0x2C, // DO COM_PORT_OPTION
+                    ),
+                    input.readExact(21),
+                )
+                // pyserial answers the two server-initiated BINARY requests; no echo expected back.
+                out.write(byteArrayOf(0xFF.toByte(), 0xFB.toByte(), 0x00, 0xFF.toByte(), 0xFD.toByte(), 0x00))
+                out.flush()
+
+                // pyserial _reconfigure_port(): SET_BAUDRATE / SET_DATASIZE / SET_PARITY / SET_STOPSIZE
+                val requests = listOf(
+                    byteArrayOf(0x01, 0x00, 0x01, 0xC2.toByte(), 0x00), // SET_BAUDRATE 115200
+                    byteArrayOf(0x02, 0x08),                            // SET_DATASIZE 8
+                    byteArrayOf(0x03, 0x00),                            // SET_PARITY NONE
+                    byteArrayOf(0x04, 0x01),                            // SET_STOPSIZE 1
+                    byteArrayOf(0x05, 0x01),                            // SET_CONTROL NO_FLOW_CONTROL
+                )
+                val expectedReplies = listOf(
+                    byteArrayOf(0x65, 0x00, 0x01, 0xC2.toByte(), 0x00), // SERVER_SET_BAUDRATE
+                    byteArrayOf(0x66, 0x08),                            // SERVER_SET_DATASIZE
+                    byteArrayOf(0x67, 0x00),                            // SERVER_SET_PARITY
+                    byteArrayOf(0x68, 0x01),                            // SERVER_SET_STOPSIZE
+                    byteArrayOf(0x69, 0x01),                            // SERVER_SET_CONTROL
+                )
+                for ((request, expected) in requests.zip(expectedReplies)) {
+                    out.write(byteArrayOf(iac, 0xFA.toByte(), 0x2C) + request + byteArrayOf(iac, 0xF0.toByte()))
+                    out.flush()
+                    val expectedFrame = byteArrayOf(iac, 0xFA.toByte(), 0x2C) + expected + byteArrayOf(iac, 0xF0.toByte())
+                    assertContentEquals(expectedFrame, input.readExact(expectedFrame.size))
                 }
-                assertContentEquals(byteArrayOf(65, 0xFF.toByte(), 0xFF.toByte(), 66), escaped)
+
+                // In BINARY mode, incoming UART bytes must escape 0xFF as IAC IAC.
+                transport.receive("""{"command":"uartData","bytes":[72,255,105]}""")
+                assertContentEquals(byteArrayOf(72, iac, iac, 105), input.readExact(4))
             }
         } finally {
             bridge.close()
@@ -93,6 +144,17 @@ class TcpSerialBridgeTest {
     }
 
     private fun freePort(): Int = ServerSocket(0).use { it.localPort }
+
+    private fun InputStream.readExact(size: Int): ByteArray {
+        val result = ByteArray(size)
+        var offset = 0
+        while (offset < size) {
+            val n = read(result, offset, size - offset)
+            assertTrue(n > 0, "Unexpected EOF after $offset of $size bytes")
+            offset += n
+        }
+        return result
+    }
 
     private fun createSession(transport: FakeTransport): WokwiSession {
         val session = WokwiSession(
