@@ -41,6 +41,7 @@ data class ResolvedWokwiProjectConfig(
     val gdbServerPort: Int?,
     val rfc2217ServerPort: Int? = null,
     val customChips: List<WokwiResolvedCustomChip> = emptyList(),
+    val vcdFile: String? = null,
 )
 
 /**
@@ -131,6 +132,7 @@ class WokwiProjectConfigResolver(
                 gdbServerPort = result.config.gdbServerPort,
                 rfc2217ServerPort = result.config.rfc2217ServerPort,
                 customChips = result.config.customChips,
+                vcdFile = result.config.vcdFile,
             )
 
             is WokwiConfigResolveResult.Failure -> {

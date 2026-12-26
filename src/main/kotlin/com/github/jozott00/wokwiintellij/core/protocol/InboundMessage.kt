@@ -44,6 +44,15 @@ sealed interface InboundMessage {
         const val SIM_RUN = "sim:run"
         const val SIM_PAUSE = "sim:pause"
         const val SIM_STOP = "sim:stop"
+
+        /** Logic-analyzer dump returned after the host sends `vcd:request`. */
+        const val VCD_READY = "vcd:ready"
+
+        /** VCD export failed, usually because the diagram has no logic analyzer. */
+        const val VCD_ERROR = "vcd:error"
+
+        /** SD card image offered for writeback when the simulation stops. */
+        const val SDCARD_EXPORT = "sdcard:export"
     }
 
     /**
@@ -167,6 +176,47 @@ sealed interface InboundMessage {
 
         /** Remote GDB protocol response packet to write to the active debugger socket. */
         val response: String,
+    ) : InboundMessage
+
+    /**
+     * Logic-analyzer VCD dump returned by Wokwi in response to an outbound `vcd:request`.
+     *
+     * `vcd` is VCD text, not binary, so it survives the JCEF bridge's JSON transport unchanged. The host is expected
+     * to write it to the configured `vcdFile` path when [sampleCount] is greater than zero.
+     */
+    @Serializable
+    data class VcdReady(
+        override val command: String = Command.VCD_READY,
+
+        /** Value Change Dump text. */
+        val vcd: String = "",
+
+        /** Number of recorded samples; zero means there is nothing worth exporting. */
+        val sampleCount: Int = 0,
+
+        /** Number of logic-analyzer channels in the dump. */
+        val channelCount: Int? = null,
+    ) : InboundMessage
+
+    /** Reported when Wokwi could not generate a VCD dump. */
+    @Serializable
+    data class VcdError(
+        override val command: String = Command.VCD_ERROR,
+        val error: String = "",
+    ) : InboundMessage
+
+    /**
+     * SD card image offered by Wokwi for writeback.
+     *
+     * Modeled so the command is not silently treated as unknown, but writeback is deliberately not implemented yet:
+     * unlike VCD text, the image is binary and does not survive the current JSON-based JCEF bridge.
+     */
+    @Serializable
+    data class SdCardExport(
+        override val command: String = Command.SDCARD_EXPORT,
+        val part: String? = null,
+        val image: JsonElement? = null,
+        val error: String? = null,
     ) : InboundMessage
 
     /**

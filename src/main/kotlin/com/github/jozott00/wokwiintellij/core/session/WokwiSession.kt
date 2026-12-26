@@ -112,6 +112,23 @@ class WokwiSession(
     }
 
     /**
+     * Pauses the running simulation.
+     *
+     * Wokwi has no dedicated pause command: the official VS Code extension sends `gdbBreak` for this, and the
+     * simulator answers with `sim:pause`.
+     */
+    fun pause(): Boolean = sendIfActive(ProtocolCodec.encode(OutboundMessage.GdbBreak()))
+
+    /** Resumes a paused simulation with the 5.x `sim:resume` command. */
+    fun resume(): Boolean = sendIfActive(ProtocolCodec.encode(OutboundMessage.SimResume()))
+
+    /** Stops the simulation inside the iframe while keeping the browser view alive. */
+    fun stop(): Boolean = sendIfActive(ProtocolCodec.encode(OutboundMessage.SimStop()))
+
+    /** Asks Wokwi for the logic-analyzer VCD dump, answered by `vcd:ready` / `vcd:error`. */
+    fun requestVcd(): Boolean = sendIfActive(ProtocolCodec.encode(OutboundMessage.VcdRequest()))
+
+    /**
      * Detaches this session from the transport.
      *
      * The transport itself remains owned by the caller.
@@ -166,6 +183,8 @@ class WokwiSession(
             }
             is InboundMessage.SimulationStopped -> {
                 updateSimulationStatus(message.command)
+                // 5.x frontend no longer auto-downloads VCD dumps; the host has to ask for them.
+                if (synchronized(stateLock) { config.vcdFile != null }) requestVcd()
                 true
             }
             is InboundMessage.LoadResource -> {
@@ -189,7 +208,15 @@ class WokwiSession(
                 gdbServer?.sendResponse(message.response)
                 true
             }
-            is InboundMessage.WifiConnect, is InboundMessage.WifiFrame -> {
+            is InboundMessage.VcdReady -> {
+                listener.onVcdReady(message.vcd, message.sampleCount)
+                true
+            }
+            is InboundMessage.VcdError -> {
+                listener.onVcdError(message.error)
+                true
+            }
+            is InboundMessage.WifiConnect, is InboundMessage.WifiFrame, is InboundMessage.SdCardExport -> {
                 listener.onUnsupportedMessage(message)
                 false
             }
@@ -306,6 +333,12 @@ class WokwiSession(
         /** Called when Wokwi emits custom chip output. */
         fun onChipOutput(chipName: String, message: String) {}
 
+        /** Called with the VCD text requested after the simulation stopped. */
+        fun onVcdReady(vcd: String, sampleCount: Int) {}
+
+        /** Called when Wokwi could not produce a VCD dump. */
+        fun onVcdError(error: String) {}
+
         /** Called when the local GDB server reports an infrastructure error. */
         fun onGdbError(error: GdbEvent.Error) {}
 
@@ -356,6 +389,9 @@ data class WokwiSessionStartConfig(
 
     /** Hides the license holder's name and email in the simulator UI. */
     val hidePersonalInfo: Boolean = false,
+
+    /** Optional `vcdFile` name from `wokwi.toml`; when set, the session requests a VCD dump on `sim:stop`. */
+    val vcdFile: String? = null,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -368,6 +404,7 @@ data class WokwiSessionStartConfig(
             && gdbPort == other.gdbPort
             && customChips == other.customChips
             && hidePersonalInfo == other.hidePersonalInfo
+            && vcdFile == other.vcdFile
     }
 
     override fun hashCode(): Int {
@@ -379,6 +416,7 @@ data class WokwiSessionStartConfig(
         result = 31 * result + gdbPort.hashCode()
         result = 31 * result + customChips.hashCode()
         result = 31 * result + hidePersonalInfo.hashCode()
+        result = 31 * result + vcdFile.hashCode()
         return result
     }
 }

@@ -380,12 +380,69 @@ class WokwiSessionTest {
         session.dispose()
     }
 
+    @Test
+    fun `sends wcode 5 simulation control commands`() {
+        val transport = FakeTransport()
+        val session = createSession(transport)
+
+        assertTrue(session.pause())
+        assertTrue(session.resume())
+        assertTrue(session.stop())
+        assertTrue(session.requestVcd())
+
+        assertEquals(
+            listOf("gdbBreak", "sim:resume", "sim:stop", "vcd:request"),
+            transport.sentMessages.map {
+                Json.parseToJsonElement(it).jsonObject["command"]!!.jsonPrimitive.content
+            }
+        )
+        session.dispose()
+        assertFalse(session.pause())
+    }
+
+    @Test
+    fun `requests VCD dump after sim stop when vcdFile is configured`() {
+        val transport = FakeTransport()
+        val listener = RecordingListener()
+        val session = createSession(transport, listener, vcdFile = "trace.vcd")
+
+        session.start()
+        transport.receive("""{"command":"start"}""")
+        transport.receive("""{"command":"sim:run"}""")
+        transport.receive("""{"command":"sim:stop"}""")
+
+        assertEquals(1, listener.stoppedCount)
+        assertEquals("vcd:request", Json.parseToJsonElement(transport.sentMessages.last()).jsonObject["command"]!!.jsonPrimitive.content)
+
+        transport.receive("""{"command":"vcd:ready","vcd":"dump text","sampleCount":42,"channelCount":2}""")
+        assertEquals(listOf("dump text" to 42), listener.vcdDumps)
+
+        transport.receive("""{"command":"vcd:error","error":"No logic analyzer in diagram"}""")
+        assertEquals(listOf("No logic analyzer in diagram"), listener.vcdErrors)
+        session.dispose()
+    }
+
+    @Test
+    fun `does not request VCD dump without vcdFile`() {
+        val transport = FakeTransport()
+        val session = createSession(transport)
+
+        session.start()
+        transport.receive("""{"command":"start"}""")
+        transport.receive("""{"command":"sim:run"}""")
+        transport.receive("""{"command":"sim:stop"}""")
+
+        assertTrue(transport.sentMessages.none { it.contains("vcd:request") })
+        session.dispose()
+    }
+
     private fun createSession(
         transport: FakeTransport,
         listener: RecordingListener = RecordingListener(),
         resourceLoader: ResourceLoader = ResourceLoader { ByteArray(0) },
         gdbServer: GdbServer? = null,
         gdbPort: Int? = null,
+        vcdFile: String? = null,
         coroutineScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined),
     ) = WokwiSession(
         coroutineScope = coroutineScope,
@@ -397,6 +454,7 @@ class WokwiSessionTest {
             firmwareFormat = "bin",
             waitForDebugger = true,
             gdbPort = gdbPort,
+            vcdFile = vcdFile,
         ),
         resourceLoader = resourceLoader,
         gdbServer = gdbServer,
@@ -428,6 +486,8 @@ class WokwiSessionTest {
         val gdbErrors = mutableListOf<GdbEvent.Error>()
         val malformedMessages = mutableListOf<InboundDecodeResult.Malformed>()
         val unknownMessages = mutableListOf<InboundMessage.Unknown>()
+        val vcdDumps = mutableListOf<Pair<String, Int>>()
+        val vcdErrors = mutableListOf<String>()
         var switchToBase64Requests = 0
 
         override fun onStarted(config: WokwiSessionStartConfig) {
@@ -456,6 +516,14 @@ class WokwiSessionTest {
 
         override fun onUnknownMessage(message: InboundMessage.Unknown) {
             unknownMessages.add(message)
+        }
+
+        override fun onVcdReady(vcd: String, sampleCount: Int) {
+            vcdDumps.add(vcd to sampleCount)
+        }
+
+        override fun onVcdError(error: String) {
+            vcdErrors.add(error)
         }
     }
 

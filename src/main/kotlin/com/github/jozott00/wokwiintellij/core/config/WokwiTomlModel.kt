@@ -23,6 +23,8 @@ data class WokwiTomlTable(
     val gdbServerPort: Int? = null,
     /** Optional local TCP serial port for mpremote; mirrors the VS Code Wokwi extension setting. */
     val rfc2217ServerPort: Int? = null,
+    /** Optional logic-analyzer dump file written when the simulation stops (VS Code: `wokwi.toml` `vcdFile`). */
+    val vcdFile: String? = null,
 )
 
 /**

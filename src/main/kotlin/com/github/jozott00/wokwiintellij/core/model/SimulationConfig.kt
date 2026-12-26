@@ -11,6 +11,8 @@ data class SimulationConfig(
     val waitForDebugger: Boolean = false,
     val customChips: List<CustomChip> = emptyList(),
     val hidePersonalInfo: Boolean = false,
+    /** Optional logic-analyzer dump file name from `wokwi.toml`. */
+    val vcdFile: String? = null,
 )
 
 data class FirmwareImage(

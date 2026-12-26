@@ -57,6 +57,23 @@
                     text="Stop Wokwi Simulator"
                     icon="AllIcons.Actions.Suspend"
             />
+            <action id="com.github.jozott00.wokwiintellij.actions.WokwiPauseAction"
+                    class="com.github.jozott00.wokwiintellij.ide.actions.WokwiPauseAction"
+                    description="Pause the running Wokwi simulation"
+                    text="Pause Wokwi Simulation"
+                    icon="AllIcons.Actions.Suspend"
+            />
+            <action id="com.github.jozott00.wokwiintellij.actions.WokwiResumeAction"
+                    class="com.github.jozott00.wokwiintellij.ide.actions.WokwiResumeAction"
+                    description="Resume a paused Wokwi simulation"
+                    text="Resume Wokwi Simulation"
+                    icon="AllIcons.Debugger.ThreadRunning"
+            />
+            <action id="com.github.jozott00.wokwiintellij.actions.WokwiExportVcdAction"
+                    class="com.github.jozott00.wokwiintellij.ide.actions.WokwiExportVcdAction"
+                    description="Stop the simulation and export the logic analyzer VCD dump"
+                    text="Export VCD Dump"
+            />
             <action id="com.github.jozott00.wokwiintellij.actions.WokwiWatchAction"
                     class="com.github.jozott00.wokwiintellij.ide.actions.WokwiWatchAction"
                     description="If enabled watches for changes on provided elf"

@@ -51,6 +51,11 @@ class WokwiSessionController internal constructor(
         userNotifier = IntelliJUserNotifier,
     ) {
         eventDispatcher.subscribePersistent(WokwiSessionDiagnosticsListener(LOG))
+        eventDispatcher.subscribePersistent(
+            VcdExportListener(project, vcdFileName = {
+                synchronized(stateLock) { usableSimulation()?.runtime?.simulationConfig?.vcdFile }
+            })
+        )
         lifecycleDispatcher.subscribePersistent(project.service<WokwiComponentService>().simulatorToolWindowPresenter)
     }
 
@@ -165,6 +170,22 @@ class WokwiSessionController internal constructor(
     }
 
     fun stopSimulator(): Job = requestStop()
+
+    /** Legacy-compatible pause: Wokwi answers `gdbBreak` with `sim:pause`. */
+    fun pauseSimulation(): Boolean = withActiveSession { it.pause() }
+
+    /** 5.x `sim:resume` command, paired with [pauseSimulation]. */
+    fun resumeSimulation(): Boolean = withActiveSession { it.resume() }
+
+    /**
+     * Stops the simulation inside the iframe without disposing the view. Wokwi answers with `sim:stop`, which makes the
+     * session request a VCD dump when `vcdFile` is configured.
+     */
+    fun stopSimulationInPlace(): Boolean = withActiveSession { it.stop() }
+
+    private inline fun withActiveSession(action: (WokwiSession) -> Boolean): Boolean = synchronized(stateLock) {
+        usableSimulation()?.runtime?.session?.let(action) ?: false
+    }
 
     private fun requestStop(expectedRequest: StartRequest? = null): Job {
         synchronized(stateLock) {

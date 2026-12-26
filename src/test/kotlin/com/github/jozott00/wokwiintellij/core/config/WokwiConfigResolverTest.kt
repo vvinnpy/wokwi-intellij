@@ -24,6 +24,7 @@ class WokwiConfigResolverTest {
                     elf = "build/firmware.elf",
                     firmware = "build/firmware.bin",
                     gdbServerPort = 3333,
+                    vcdFile = "trace.vcd",
                 ).toConfig(),
                 projectFiles = projectFiles,
             )
@@ -33,6 +34,7 @@ class WokwiConfigResolverTest {
         assertEquals(firmwareFile, result.config.firmwarePath)
         assertEquals(diagramFile, result.config.diagramPath)
         assertEquals(3333, result.config.gdbServerPort)
+        assertEquals("trace.vcd", result.config.vcdFile)
     }
 
     @Test

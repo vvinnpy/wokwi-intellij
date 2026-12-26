@@ -45,6 +45,15 @@ object ProtocolCodec {
             is OutboundMessage.UartData -> {
                 outboundJson.encodeToString(OutboundMessage.UartData.serializer(), message)
             }
+            is OutboundMessage.SimResume -> {
+                outboundJson.encodeToString(OutboundMessage.SimResume.serializer(), message)
+            }
+            is OutboundMessage.SimStop -> {
+                outboundJson.encodeToString(OutboundMessage.SimStop.serializer(), message)
+            }
+            is OutboundMessage.VcdRequest -> {
+                outboundJson.encodeToString(OutboundMessage.VcdRequest.serializer(), message)
+            }
             else -> error("Unsupported outbound message: ${message::class.qualifiedName}")
         }
 
@@ -123,6 +132,15 @@ object ProtocolCodec {
             InboundMessage.Command.WIFI_FRAME -> inboundJson.decodeFromJsonElement<InboundMessage.WifiFrame>(payload)
             InboundMessage.Command.GDB_RESPONSE -> {
                 inboundJson.decodeFromJsonElement<InboundMessage.GdbResponse>(payload)
+            }
+            InboundMessage.Command.VCD_READY -> {
+                inboundJson.decodeFromJsonElement<InboundMessage.VcdReady>(payload)
+            }
+            InboundMessage.Command.VCD_ERROR -> {
+                inboundJson.decodeFromJsonElement<InboundMessage.VcdError>(payload)
+            }
+            InboundMessage.Command.SDCARD_EXPORT -> {
+                inboundJson.decodeFromJsonElement<InboundMessage.SdCardExport>(payload)
             }
             else -> InboundMessage.Unknown(command, payload)
         }

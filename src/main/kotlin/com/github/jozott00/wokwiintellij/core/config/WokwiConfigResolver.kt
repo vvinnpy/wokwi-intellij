@@ -55,6 +55,7 @@ object WokwiConfigResolver {
                 gdbServerPort = config.wokwi.gdbServerPort,
                 rfc2217ServerPort = config.wokwi.rfc2217ServerPort,
                 customChips = customChips,
+                vcdFile = config.wokwi.vcdFile,
             )
         )
     }
@@ -72,6 +73,7 @@ data class WokwiResolvedConfig(
     val gdbServerPort: Int?,
     val rfc2217ServerPort: Int? = null,
     val customChips: List<WokwiResolvedCustomChip> = emptyList(),
+    val vcdFile: String? = null,
 )
 
 data class WokwiResolvedCustomChip(

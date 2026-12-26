@@ -29,5 +29,6 @@ class WokwiHtmlPageFactoryTest {
         assertFalse(page.contains("{{WOKWI_IFRAME_URL}}"))
         assertFalse(page.contains("{{BRIDGE_CSS}}"))
         assertFalse(page.contains("{{BRIDGE_JS}}"))
+        assertContains(page, "v=5.0.1")
     }
 }

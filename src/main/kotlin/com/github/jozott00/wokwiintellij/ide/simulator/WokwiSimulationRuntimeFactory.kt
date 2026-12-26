@@ -40,6 +40,7 @@ interface SimulationRuntimeFactory {
         gdbPort = gdbPort,
         customChips = config.customChips,
         hidePersonalInfo = config.hidePersonalInfo,
+        vcdFile = config.vcdFile,
     )
 }
 

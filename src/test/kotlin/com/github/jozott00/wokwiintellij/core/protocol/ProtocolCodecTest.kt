@@ -92,6 +92,39 @@ class ProtocolCodecTest {
     }
 
     @Test
+    fun `encodes wcode 5 simulation control commands`() {
+        val commands = listOf(
+            OutboundMessage.GdbBreak(),
+            OutboundMessage.SimResume(),
+            OutboundMessage.SimStop(),
+            OutboundMessage.VcdRequest(),
+        ).map { Json.parseToJsonElement(ProtocolCodec.encode(it)).jsonObject["command"]!!.jsonPrimitive.content }
+
+        assertEquals(listOf("gdbBreak", "sim:resume", "sim:stop", "vcd:request"), commands)
+    }
+
+    @Test
+    fun `decodes VCD and SD card export messages`() {
+        val ready = assertIs<InboundDecodeResult.Decoded>(
+            ProtocolCodec.decode("""{"command":"vcd:ready","vcd":"dump text","sampleCount":12,"channelCount":3}""")
+        )
+        val readyMessage = assertIs<InboundMessage.VcdReady>(ready.message)
+        assertEquals("dump text", readyMessage.vcd)
+        assertEquals(12, readyMessage.sampleCount)
+        assertEquals(3, readyMessage.channelCount)
+
+        val error = assertIs<InboundDecodeResult.Decoded>(
+            ProtocolCodec.decode("""{"command":"vcd:error","error":"No logic analyzer in diagram"}""")
+        )
+        assertEquals("No logic analyzer in diagram", assertIs<InboundMessage.VcdError>(error.message).error)
+
+        val export = assertIs<InboundDecodeResult.Decoded>(
+            ProtocolCodec.decode("""{"command":"sdcard:export","part":"sd1"}""")
+        )
+        assertEquals("sd1", assertIs<InboundMessage.SdCardExport>(export.message).part)
+    }
+
+    @Test
     fun `preserves unknown inbound payloads`() {
         val result = ProtocolCodec.decode("""{"command":"newCommand","extra":"value"}""")
 

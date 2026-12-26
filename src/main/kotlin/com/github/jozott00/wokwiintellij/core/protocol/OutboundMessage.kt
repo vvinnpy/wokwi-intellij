@@ -33,6 +33,15 @@ interface OutboundMessage {
 
         /** Forwards console or serial-client input to the simulated UART. */
         const val UART_DATA = "uartData"
+
+        /** Resumes a paused simulation. `gdbBreak` is the corresponding pause command. */
+        const val SIM_RESUME = "sim:resume"
+
+        /** Stops the running simulation while keeping the embedded Wokwi iframe alive. */
+        const val SIM_STOP = "sim:stop"
+
+        /** Asks Wokwi to produce a VCD dump; answered with `vcd:ready` or `vcd:error`. */
+        const val VCD_REQUEST = "vcd:request"
     }
 
     /**
@@ -124,5 +133,23 @@ interface OutboundMessage {
     data class UartData(
         override val command: String = Command.UART_DATA,
         val bytes: List<Int>,
+    ) : OutboundMessage
+
+    /** Resumes a simulation previously paused by [GdbBreak]. */
+    @Serializable
+    data class SimResume(
+        override val command: String = Command.SIM_RESUME,
+    ) : OutboundMessage
+
+    /** Stops the simulation without disposing the browser view. */
+    @Serializable
+    data class SimStop(
+        override val command: String = Command.SIM_STOP,
+    ) : OutboundMessage
+
+    /** Requests the logic-analyzer VCD dump after the simulation reached the stopped state. */
+    @Serializable
+    data class VcdRequest(
+        override val command: String = Command.VCD_REQUEST,
     ) : OutboundMessage
 }

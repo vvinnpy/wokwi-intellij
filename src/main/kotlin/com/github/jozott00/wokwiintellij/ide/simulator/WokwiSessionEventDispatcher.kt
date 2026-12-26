@@ -44,6 +44,14 @@ class WokwiSessionEventDispatcher {
             notifySubscribers { it.onChipOutput(chipName, message) }
         }
 
+        override fun onVcdReady(vcd: String, sampleCount: Int) {
+            notifySubscribers { it.onVcdReady(vcd, sampleCount) }
+        }
+
+        override fun onVcdError(error: String) {
+            notifySubscribers { it.onVcdError(error) }
+        }
+
         override fun onGdbError(error: GdbEvent.Error) {
             notifySubscribers { it.onGdbError(error) }
         }

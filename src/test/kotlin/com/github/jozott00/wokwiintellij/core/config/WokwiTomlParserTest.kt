@@ -17,6 +17,7 @@ class WokwiTomlParserTest {
                 firmware = "build/firmware.bin"
                 gdbServerPort = 3333
                 rfc2217ServerPort = 4000
+                vcdFile = "trace.vcd"
                 unexpected = "ignored"
                 """.trimIndent()
             )
@@ -27,6 +28,7 @@ class WokwiTomlParserTest {
         assertEquals("build/firmware.bin", result.config.wokwi.firmware)
         assertEquals(3333, result.config.wokwi.gdbServerPort)
         assertEquals(4000, result.config.wokwi.rfc2217ServerPort)
+        assertEquals("trace.vcd", result.config.wokwi.vcdFile)
     }
 
     @Test

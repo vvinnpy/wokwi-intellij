@@ -82,6 +82,7 @@ class SimulationConfigLoader(val project: Project) {
                 waitForDebugger = waitForDebugger,
                 customChips = customChips,
                 hidePersonalInfo = settingsState.hidePersonalInfo,
+                vcdFile = config.vcdFile,
             ),
             gdbServerPort = config.gdbServerPort,
             rfc2217ServerPort = config.rfc2217ServerPort,
