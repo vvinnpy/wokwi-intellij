@@ -36,6 +36,29 @@ class WokwiConfigResolverTest {
     }
 
     @Test
+    fun `resolves config without optional elf`() {
+        val projectFiles = TestProjectFiles()
+        val configFile = projectFiles.addFile("wokwi.toml")
+        val diagramFile = projectFiles.addFile("diagram.json")
+        val firmwareFile = projectFiles.addFile("firmware.bin")
+
+        val result = assertIs<WokwiConfigResolveResult.Success>(
+            WokwiConfigResolver.resolve(
+                configFile = configFile,
+                diagramFile = diagramFile,
+                config = WokwiTomlTable(
+                    version = 1,
+                    firmware = "firmware.bin",
+                ).toConfig(),
+                projectFiles = projectFiles,
+            )
+        )
+
+        assertEquals(null, result.config.elfPath)
+        assertEquals(firmwareFile, result.config.firmwarePath)
+    }
+
+    @Test
     fun `reports invalid elf path before firmware path`() {
         val projectFiles = TestProjectFiles()
         val configFile = projectFiles.addFile("wokwi.toml")

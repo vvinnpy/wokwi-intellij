@@ -9,12 +9,12 @@ import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.project.guessProjectDir
 import com.intellij.openapi.ui.DialogPanel
-import com.intellij.openapi.ui.ValidationInfo
 import com.intellij.openapi.ui.TextFieldWithBrowseButton
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.dsl.builder.Align
 import com.intellij.ui.dsl.builder.BottomGap
+import com.intellij.ui.dsl.builder.bindSelected
 import com.intellij.ui.dsl.builder.bindText
 import com.intellij.ui.dsl.builder.panel
 import kotlinx.coroutines.CoroutineScope
@@ -60,12 +60,6 @@ class WokwiConfigPanelBuilder(val project: Project, private val model: WokwiSett
                     cell(projectPathField()).apply {
                         component.preferredSize = Dimension(400, component.preferredSize.height)
                     }
-                        .validationOnInput {
-                            ValidationInfo("Hello world", it)
-                        }
-                        .validationOnApply {
-                            this.error("Test error")
-                        }
                         .onChanged {
                             onChange()
                         }
@@ -89,6 +83,13 @@ class WokwiConfigPanelBuilder(val project: Project, private val model: WokwiSett
 
                 row {
                     comment("The diagram.json specifies the simulation runtime environment. Visit <a href='https://docs.wokwi.com/vscode/project-config'>the diagram.json docs</a> for more information.")
+                }
+                    .bottomGap(BottomGap.SMALL)
+
+                row {
+                    checkBox("Hide personal info in Wokwi UI")
+                        .bindSelected(model::hidePersonalInfo)
+                        .onChanged { onChange() }
                 }
             }
         }.apply {

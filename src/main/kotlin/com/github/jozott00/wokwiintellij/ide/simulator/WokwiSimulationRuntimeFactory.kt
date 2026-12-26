@@ -39,6 +39,7 @@ interface SimulationRuntimeFactory {
         waitForDebugger = config.waitForDebugger,
         gdbPort = gdbPort,
         customChips = config.customChips,
+        hidePersonalInfo = config.hidePersonalInfo,
     )
 }
 

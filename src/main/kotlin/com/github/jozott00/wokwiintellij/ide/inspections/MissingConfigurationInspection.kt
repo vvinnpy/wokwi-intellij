@@ -62,21 +62,6 @@ class MissingConfigurationInspection : WokwiConfigInspectionBase() {
             )
         }
 
-        if (wokwiTable.findValue("elf") == null) {
-            problems.add(
-                manager.createErrorDescription(
-                    wokwiTable.header,
-                    WokwiBundle.message("config.inspection.missing.elf.problem.descriptor"),
-                    AddWokwiAttribute(
-                        "elf",
-                        "path/to/your/elf",
-                        true,
-                        WokwiBundle.message("config.inspection.missing.elf.quickfix")
-                    )
-                )
-            )
-        }
-
         if (wokwiTable.findValue("firmware") == null) {
             problems.add(
                 manager.createErrorDescription(

@@ -217,6 +217,7 @@ class WokwiSession(
                 pause = startConfig.waitForDebugger,
                 gdbPort = startConfig.gdbPort,
                 chips = startConfig.customChips.takeIf { it.isNotEmpty() },
+                hidePersonalInfo = startConfig.hidePersonalInfo.takeIf { it },
             )
         )
         if (sendIfActive(cmd)) listener.onStarted(startConfig)
@@ -352,6 +353,9 @@ data class WokwiSessionStartConfig(
 
     /** Custom chip definitions to load before the simulation starts. */
     val customChips: List<com.github.jozott00.wokwiintellij.core.model.CustomChip> = emptyList(),
+
+    /** Hides the license holder's name and email in the simulator UI. */
+    val hidePersonalInfo: Boolean = false,
 ) {
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
@@ -363,6 +367,7 @@ data class WokwiSessionStartConfig(
             && waitForDebugger == other.waitForDebugger
             && gdbPort == other.gdbPort
             && customChips == other.customChips
+            && hidePersonalInfo == other.hidePersonalInfo
     }
 
     override fun hashCode(): Int {
@@ -373,6 +378,7 @@ data class WokwiSessionStartConfig(
         result = 31 * result + waitForDebugger.hashCode()
         result = 31 * result + gdbPort.hashCode()
         result = 31 * result + customChips.hashCode()
+        result = 31 * result + hidePersonalInfo.hashCode()
         return result
     }
 }

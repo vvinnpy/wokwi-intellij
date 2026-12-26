@@ -81,6 +81,7 @@ class SimulationConfigLoader(val project: Project) {
                 firmware = firmware,
                 waitForDebugger = waitForDebugger,
                 customChips = customChips,
+                hidePersonalInfo = settingsState.hidePersonalInfo,
             ),
             gdbServerPort = config.gdbServerPort,
             rfc2217ServerPort = config.rfc2217ServerPort,

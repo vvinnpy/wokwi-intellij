@@ -19,7 +19,7 @@
         <notificationGroup id="Wokwi Simulator"
                            displayType="BALLOON"/>
 
-        <!--        <configurationType implementation="com.github.jozott00.wokwiintellij.ide.execution.configs.WokwiRunConfigType"/>-->
+        <configurationType implementation="com.github.jozott00.wokwiintellij.ide.execution.configs.WokwiRunConfigType"/>
 
         <stepsBeforeRunProvider
             implementation="com.github.jozott00.wokwiintellij.ide.execution.runBefore.WokwiStartDebugBeforeRunTaskProvider"/>
@@ -36,13 +36,21 @@
     </projectListeners>
 
     <actions>
-        <group id="com.github.jozott00.wokwiintellij.actions.WokwiToolbar">
+        <group id="com.github.jozott00.wokwiintellij.actions.WokwiToolbar"
+               text="Wokwi"
+               popup="true">
+            <action id="com.github.jozott00.wokwiintellij.actions.WokwiStartAction"
+                    class="com.github.jozott00.wokwiintellij.ide.actions.WokwiStartAction"
+                    text="Start Wokwi Simulator"
+                    description="Starts the Wokwi simulator"
+                    icon="AllIcons.Debugger.ThreadRunning"
+            />
             <action id="com.github.jozott00.wokwiintellij.actions.WokwiRestartAction"
                     class="com.github.jozott00.wokwiintellij.ide.actions.WokwiRestartAction"
                     description="Restart Wokwi simulation"
                     text="Restart Wokwi Simulation"
                     icon="AllIcons.Actions.Rerun"
-            />`
+            />
             <action id="com.github.jozott00.wokwiintellij.actions.WokwiStopAction"
                     class="com.github.jozott00.wokwiintellij.ide.actions.WokwiStopAction"
                     description="Stop Wokwi simulator"
@@ -55,26 +63,7 @@
                     text="Watch Changes"
                     icon="AllIcons.Actions.BuildAutoReloadChanges"
             />
+            <add-to-group group-id="ToolsMenu" anchor="last"/>
         </group>
-
-
-        <group id="WowkiConfigGroup">
-            <action
-                id="com.github.jozott00.wokwiintellij.actions.WokwiStartAction"
-                class="com.github.jozott00.wokwiintellij.ide.actions.WokwiStartAction"
-                text="Start Wokwi Simulator"
-                description="Starts the Wokwi simulator"
-                icon="AllIcons.Debugger.ThreadRunning"
-            >
-            </action>
-        </group>
-
-
     </actions>
-
-
-    <!--            <add-to-group group-id="com.github.jozott00.wokwiintellij.actions.WokwiToolbar"-->
-    <!--                          anchor="before"-->
-    <!--                          relative-to-action="com.github.jozott00.wokwiintellij.actions.WokwiRestartAction"-->
-    <!--            />-->
 </idea-plugin>

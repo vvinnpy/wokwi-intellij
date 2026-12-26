@@ -12,6 +12,8 @@ data class WokwiSettingsState(
     var wokwiConfigPath: String = WokwiConstants.WOKWI_CONFIG_FILE,
     var wokwiDiagramPath: String = WokwiConstants.WOKWI_DIAGRAM_FILE,
     var watchFirmware: Boolean = true,
+    /** Mirrors VS Code's wokwi.hidePersonalInfo: hides the user's name/email in the simulator UI. */
+    var hidePersonalInfo: Boolean = false,
 ) : PersistentStateComponent<WokwiSettingsState> {
 
     override fun getState(): WokwiSettingsState {

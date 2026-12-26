@@ -12,7 +12,7 @@ object WokwiConfigResolver {
         projectFiles: ProjectFiles,
     ): WokwiConfigResolveResult {
         val configDir = configFile.parent ?: Path.of(".")
-        val elfPath = configDir.resolve(config.wokwi.elf).normalize()
+        val elfPath = config.wokwi.elf?.let { configDir.resolve(it).normalize() }
         val firmwarePath = configDir.resolve(config.wokwi.firmware).normalize()
         val resolvedDiagramPath = diagramFile.normalize()
         val customChips = config.chip.map { chip ->
@@ -25,7 +25,7 @@ object WokwiConfigResolver {
             )
         }
 
-        if (!projectFiles.exists(elfPath)) {
+        if (elfPath != null && !projectFiles.exists(elfPath)) {
             return WokwiConfigResolveResult.Failure(WokwiConfigResolveError.InvalidElfPath)
         }
 
@@ -67,7 +67,7 @@ sealed interface WokwiConfigResolveResult {
 
 data class WokwiResolvedConfig(
     val firmwarePath: Path,
-    val elfPath: Path,
+    val elfPath: Path?,
     val diagramPath: Path,
     val gdbServerPort: Int?,
     val rfc2217ServerPort: Int? = null,

@@ -17,7 +17,8 @@ data class WokwiTomlConfig(
 @Serializable
 data class WokwiTomlTable(
     val version: Int,
-    val elf: String,
+    /** Optional debug symbols; the official Wokwi TOML spec does not require it. */
+    val elf: String? = null,
     val firmware: String,
     val gdbServerPort: Int? = null,
     /** Optional local TCP serial port for mpremote; mirrors the VS Code Wokwi extension setting. */

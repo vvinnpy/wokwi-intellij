@@ -48,10 +48,10 @@ class LicensingPanel(val cs: CoroutineScope) : ComponentContainer {
                 checkLicenseAvailability(true)
             }
 
-//            button("Remove License") {
-//                licensingService.removeLicense()
-//                checkLicenseAvailability(true)
-//            }
+            button("Remove License") {
+                licensingService.removeLicense()
+                checkLicenseAvailability(true)
+            }
             cell(statusCard)
 
         }

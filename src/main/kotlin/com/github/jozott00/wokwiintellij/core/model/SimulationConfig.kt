@@ -10,6 +10,7 @@ data class SimulationConfig(
     val firmware: FirmwareImage,
     val waitForDebugger: Boolean = false,
     val customChips: List<CustomChip> = emptyList(),
+    val hidePersonalInfo: Boolean = false,
 )
 
 data class FirmwareImage(

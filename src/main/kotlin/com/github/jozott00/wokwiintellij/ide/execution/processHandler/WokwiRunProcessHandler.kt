@@ -30,10 +30,11 @@ class WokwiRunProcessHandler(project: Project): WokwiProcessHandler(), WokwiSess
 
     override fun getProcessInput(): OutputStream = consoleInput
 
+    private val utf8Decoder = Utf8StreamDecoder()
+
     override fun onUartData(bytes: ByteArray) {
         if (bytes.isEmpty()) return
-
-        notifyConsoleText(String(bytes, Charsets.UTF_8))
+        notifyConsoleText(utf8Decoder.decode(bytes))
     }
 
     override fun onChipOutput(chipName: String, message: String) {

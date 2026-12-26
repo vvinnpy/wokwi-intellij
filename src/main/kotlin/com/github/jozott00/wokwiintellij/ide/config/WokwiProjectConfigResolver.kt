@@ -58,8 +58,8 @@ class WokwiProjectConfigResolver(
     /**
      * Resolves the configured Wokwi files into normalized local paths.
      *
-     * The ELF path is validated even though it is not returned, because an invalid ELF entry usually means the project
-     * has not been built and the simulator should not start.
+     * An explicitly configured ELF path is validated even though it is not returned, because an invalid ELF entry
+     * usually means the project has not been built. Omitting `elf` is valid per the official Wokwi TOML spec.
      *
      * @param wokwiConfigPath project-relative path or search pattern for `wokwi.toml`.
      * @param diagramPath project-relative path or search pattern for `diagram.json`.
@@ -85,7 +85,7 @@ class WokwiProjectConfigResolver(
         val projectSettings = project.service<WokwiSettingsState>()
         val configFile = findWokwiConfigPath(projectSettings.wokwiConfigPath) ?: return null
         val tomlConfig = readTomlConfig(configFile) ?: return null
-        return configFile.parent.findFileByRelativePath(tomlConfig.wokwi.elf)
+        return tomlConfig.wokwi.elf?.let { configFile.parent.findFileByRelativePath(it) }
     }
 
     private fun readTomlConfig(configFile: VirtualFile): WokwiTomlConfig? {
