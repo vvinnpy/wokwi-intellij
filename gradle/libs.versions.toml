@@ -1,7 +1,7 @@
 [versions]
 # libraries
 arrow = "2.2.3"
-archunit = "1.4.2"
+archunit = "1.5.1"
 ktoml = "0.7.1"
 kotlinxSerialization = "1.11.0"
 junitJupiter = "5.14.4"
